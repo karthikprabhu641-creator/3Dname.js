@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import type { SceneModel } from './Model';
@@ -49,12 +50,25 @@ export const TREE_GRAPHICS_PRESETS: Record<TreeGraphicsQuality, TreeGraphicsPres
     grassInstances: 3000,
     shadowMapSize: 4096,
     anisotropy: 16,
-    renderScale: 1.15,
+    renderScale: 1,
     shadowsEnabled: true,
   },
 };
 
 const MAX_GRASS_INSTANCES = TREE_GRAPHICS_PRESETS.ultra.grassInstances;
+const GRASS_VARIANTS = new Set([
+  'grass_medium_01_small_a_LOD0',
+  'grass_medium_01_small_b_LOD0',
+  'grass_medium_01_tall_a_LOD0',
+  'grass_medium_01_tall_b_LOD0',
+  'grass_medium_01_tall_c_LOD0',
+]);
+const DISTANT_GRASS_VARIANTS = new Set([
+  'grass_medium_01_small_a_LOD0',
+  'grass_medium_01_tall_a_LOD0',
+]);
+const FULL_DETAIL_GRASS_RADIUS = 12;
+const TREE_SHADOW_REFRESH_INTERVAL = 0.1;
 const GROUND_Y = -0.07;
 const TREE_URL = '/models/wind-tree/island_tree_02_2k.gltf';
 const GRASS_URL = '/models/wind-tree/grass/grass_medium_01_1k.gltf';
@@ -182,13 +196,18 @@ export class TreeModel implements SceneModel {
   private readonly geometries = new Set<THREE.BufferGeometry>();
   private readonly materials = new Set<THREE.Material>();
   private readonly textures = new Set<THREE.Texture>();
-  private readonly grassMeshes: THREE.InstancedMesh[] = [];
+  private readonly grassMeshes: Array<{
+    near: THREE.InstancedMesh;
+    distant: THREE.InstancedMesh;
+    nearRatio: number;
+  }> = [];
   private readonly treeRoot = new THREE.Group();
   private readonly windUniforms: WindUniforms = {
     time: { value: 0 },
     strength: { value: 0 },
   };
   private sunlight: THREE.DirectionalLight | null = null;
+  private lastShadowRefresh = 0;
   private graphicsQuality: TreeGraphicsQuality;
   private disposed = false;
 
@@ -212,6 +231,10 @@ export class TreeModel implements SceneModel {
     this.windUniforms.strength.value =
       0.38 + Math.sin(elapsed * 0.63) * 0.14 + gust * 0.4;
     this.treeRoot.rotation.z = Math.sin(elapsed * 0.54) * 0.0035;
+    if (this.sunlight && elapsed - this.lastShadowRefresh >= TREE_SHADOW_REFRESH_INTERVAL) {
+      this.sunlight.shadow.needsUpdate = true;
+      this.lastShadowRefresh = elapsed;
+    }
   }
 
   setWireframe(enabled: boolean): void {
@@ -225,7 +248,11 @@ export class TreeModel implements SceneModel {
     const preset = TREE_GRAPHICS_PRESETS[quality];
 
     for (const texture of this.textures) texture.anisotropy = preset.anisotropy;
-    for (const grass of this.grassMeshes) grass.count = preset.grassInstances;
+    for (const grass of this.grassMeshes) {
+      const nearCount = Math.round(preset.grassInstances * grass.nearRatio);
+      grass.near.count = nearCount;
+      grass.distant.count = preset.grassInstances - nearCount;
+    }
 
     if (this.sunlight) {
       this.updateShadowQuality(this.sunlight, preset.shadowMapSize, preset.shadowsEnabled);
@@ -357,8 +384,10 @@ export class TreeModel implements SceneModel {
         const random = seededRandom(43117);
         const dummy = new THREE.Object3D();
         const color = new THREE.Color();
-        const matrices: THREE.Matrix4[] = [];
-        const colors: THREE.Color[] = [];
+        const nearMatrices: THREE.Matrix4[] = [];
+        const nearColors: THREE.Color[] = [];
+        const distantMatrices: THREE.Matrix4[] = [];
+        const distantColors: THREE.Color[] = [];
 
         for (let i = 0; i < count; i += 1) {
           const angle = random() * Math.PI * 2;
@@ -371,14 +400,17 @@ export class TreeModel implements SceneModel {
             0.78 + random() * 0.48,
           );
           dummy.updateMatrix();
-          matrices.push(dummy.matrix.clone());
+          const isNear = radius <= FULL_DETAIL_GRASS_RADIUS;
+          (isNear ? nearMatrices : distantMatrices).push(dummy.matrix.clone());
           color.setHSL(0.23 + random() * 0.055, 0.18 + random() * 0.12, 0.72 + random() * 0.12);
-          colors.push(color.clone());
+          (isNear ? nearColors : distantColors).push(color.clone());
         }
 
+        const grassGeometries = new Map<string, THREE.BufferGeometry>();
+        const sourceMaterials = new Set<THREE.Material>();
         grassScene.traverse((child) => {
-          if (!(child instanceof THREE.Mesh)) return;
-          if (child.name.includes('_large_') || child.name.includes('_tiny_')) return;
+          if (!(child instanceof THREE.Mesh) || !GRASS_VARIANTS.has(child.name)) return;
+
           const geometry = child.geometry.clone();
           const meshTransform = child.matrixWorld.clone();
           meshTransform.setPosition(0, 0, 0);
@@ -386,33 +418,62 @@ export class TreeModel implements SceneModel {
           geometry.translate(0, -bounds.min.y, 0);
           geometry.scale(scale, scale, scale);
           includeUv2(geometry);
+          grassGeometries.set(child.name, geometry);
+
+          const meshMaterials = Array.isArray(child.material) ? child.material : [child.material];
+          for (const material of meshMaterials) sourceMaterials.add(material);
+        });
+
+        const mergeVariants = (variants: Set<string>): THREE.BufferGeometry | null => {
+          const selected: THREE.BufferGeometry[] = [];
+          for (const variant of variants) {
+            const geometry = grassGeometries.get(variant);
+            if (!geometry) return null;
+            selected.push(geometry);
+          }
+          return mergeGeometries(selected);
+        };
+        const fullDetailGeometry = mergeVariants(GRASS_VARIANTS);
+        const distantGeometry = mergeVariants(DISTANT_GRASS_VARIANTS);
+        for (const sourceGeometry of grassGeometries.values()) sourceGeometry.dispose();
+        if (!fullDetailGeometry || !distantGeometry) {
+          fullDetailGeometry?.dispose();
+          distantGeometry?.dispose();
+          console.error(`Could not combine realistic grass geometry: ${GRASS_URL}`);
+          disposeObject(grassScene);
+          return;
+        }
+
+        const [sourceMaterial] = sourceMaterials;
+        if (sourceMaterials.size !== 1 || !(sourceMaterial instanceof THREE.MeshStandardMaterial)) {
+          fullDetailGeometry.dispose();
+          distantGeometry.dispose();
+          console.error(`The grass asset has incompatible materials: ${GRASS_URL}`);
+          disposeObject(grassScene);
+          return;
+        }
+
+        const grassMaterial = sourceMaterial.clone();
+        grassMaterial.side = THREE.DoubleSide;
+        grassMaterial.alphaTest = 0;
+        grassMaterial.transparent = false;
+        grassMaterial.depthWrite = true;
+        addWindToMaterial(grassMaterial, this.windUniforms, 0.075, size.y * scale);
+        this.materials.add(grassMaterial);
+        for (const value of Object.values(grassMaterial)) {
+          if (value instanceof THREE.Texture) {
+            value.anisotropy = TREE_GRAPHICS_PRESETS[this.graphicsQuality].anisotropy;
+            this.textures.add(value);
+          }
+        }
+
+        const createGrassMesh = (
+          geometry: THREE.BufferGeometry,
+          matrices: THREE.Matrix4[],
+          colors: THREE.Color[],
+        ): THREE.InstancedMesh => {
           this.geometries.add(geometry);
-
-          const sourceMaterials = Array.isArray(child.material)
-            ? child.material
-            : [child.material];
-          const materials = sourceMaterials.map((source) => {
-            const material = source.clone();
-            if (material instanceof THREE.MeshStandardMaterial) {
-              material.side = THREE.DoubleSide;
-              material.alphaTest = 0;
-              material.transparent = false;
-              material.depthWrite = true;
-              addWindToMaterial(material, this.windUniforms, 0.075, size.y * scale);
-            }
-            this.materials.add(material);
-            for (const value of Object.values(material)) {
-              if (value instanceof THREE.Texture) {
-                value.anisotropy = TREE_GRAPHICS_PRESETS[this.graphicsQuality].anisotropy;
-                this.textures.add(value);
-              }
-            }
-            return material;
-          });
-
-          const grassMaterial = materials.length === 1 ? materials[0]! : materials;
-          const grass = new THREE.InstancedMesh(geometry, grassMaterial, count);
-          grass.count = TREE_GRAPHICS_PRESETS[this.graphicsQuality].grassInstances;
+          const grass = new THREE.InstancedMesh(geometry, grassMaterial, matrices.length);
           matrices.forEach((matrix, index) => {
             grass.setMatrixAt(index, matrix);
             grass.setColorAt(index, colors[index]!);
@@ -420,11 +481,20 @@ export class TreeModel implements SceneModel {
           grass.instanceMatrix.setUsage(THREE.StaticDrawUsage);
           if (grass.instanceColor) grass.instanceColor.setUsage(THREE.StaticDrawUsage);
           grass.castShadow = false;
-          grass.receiveShadow = true;
+          grass.receiveShadow = false;
           grass.computeBoundingSphere();
           this.root.add(grass);
-          this.grassMeshes.push(grass);
-        });
+          return grass;
+        };
+
+        const near = createGrassMesh(fullDetailGeometry, nearMatrices, nearColors);
+        const distant = createGrassMesh(distantGeometry, distantMatrices, distantColors);
+        const preset = TREE_GRAPHICS_PRESETS[this.graphicsQuality];
+        const nearRatio = nearMatrices.length / count;
+        const nearCount = Math.round(preset.grassInstances * nearRatio);
+        near.count = nearCount;
+        distant.count = preset.grassInstances - nearCount;
+        this.grassMeshes.push({ near, distant, nearRatio });
 
         grassScene.traverse((child) => {
           if (child instanceof THREE.Mesh) child.geometry.dispose();
@@ -446,6 +516,7 @@ export class TreeModel implements SceneModel {
       light.shadow.mapSize.set(mapSize, mapSize);
     }
     light.castShadow = enabled;
+    light.shadow.autoUpdate = false;
     light.shadow.needsUpdate = true;
   }
 
