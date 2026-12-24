@@ -1,6 +1,6 @@
-# Solar System
+# Orbital 3D Gallery
 
-A full-screen, animated Three.js solar system with locally bundled planetary surface maps, layered clouds and atmospheres, Saturn's rings, orbital paths, solar granulation, and a deep-space starfield. It displays no text or controls over the model.
+A selectable 3D model gallery built on Three.js. The first entry is a full-screen animated solar system with locally bundled planetary surface maps, layered clouds and atmospheres, Saturn's rings, orbital paths, solar granulation, and a deep-space starfield.
 
 ## Commands
 
@@ -11,7 +11,11 @@ npm run build   # Type-check and build for production
 npm run preview # Preview production build
 ```
 
-Drag to orbit the scene and scroll to zoom.
+Choose a model from the opening gallery. In a model, drag to orbit and scroll to zoom; use **All models** or press **Escape** to return to the gallery.
+
+## Adding a model
+
+Implement the `SceneModel` interface, import it in `src/main.ts`, and add a `ModelOption` to `MODEL_CATALOG` with its name, category, description, and factory. The gallery cards are generated from that catalog.
 
 ## Texture credits
 

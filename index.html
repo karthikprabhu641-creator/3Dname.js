@@ -4,11 +4,54 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#02030a" />
-    <title>Solar System</title>
+    <title>3D Model Gallery</title>
   </head>
   <body>
     <div id="app">
-      <canvas id="scene-canvas"></canvas>
+      <canvas
+        id="scene-canvas"
+        tabindex="0"
+        aria-label="Interactive 3D model viewer"
+      ></canvas>
+      <main class="model-menu" id="model-menu" aria-labelledby="gallery-title">
+        <div class="model-menu__content">
+          <div class="gallery-brand" aria-label="Orbital model gallery">
+            <span class="gallery-brand__mark" aria-hidden="true"></span>
+            <span class="gallery-brand__name">ORBITAL</span>
+            <span class="gallery-brand__divider" aria-hidden="true"></span>
+            <span class="gallery-brand__label">3D COLLECTION</span>
+          </div>
+
+          <header class="gallery-heading">
+            <p class="gallery-heading__eyebrow">INTERACTIVE WORLDS</p>
+            <h1 id="gallery-title">Choose a world<br />to explore.</h1>
+            <p class="gallery-heading__subtitle">
+              Step inside a collection of living 3D models.
+            </p>
+          </header>
+
+          <section class="gallery-models" aria-label="Available 3D models">
+            <div class="gallery-models__heading">
+              <h2>Explore</h2>
+              <span id="model-count"></span>
+            </div>
+            <div class="gallery-models__list" id="model-list"></div>
+          </section>
+        </div>
+      </main>
+
+      <button
+        class="viewer-menu-button"
+        id="btn-open-model-menu"
+        type="button"
+        aria-label="Open model gallery"
+        aria-controls="model-menu"
+        aria-expanded="false"
+        hidden
+      >
+        <span class="viewer-menu-button__icon" aria-hidden="true">←</span>
+        <span>All models</span>
+      </button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

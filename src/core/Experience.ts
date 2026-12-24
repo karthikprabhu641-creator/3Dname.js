@@ -23,7 +23,7 @@ export class Experience {
   private readonly cleanupResize: () => void;
   private readonly cleanupTick: () => void;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, initialModel: SceneModel = new StarterModel()) {
     this.scene.background = new THREE.Color(SCENE_CONFIG.background);
     this.scene.fog = null;
 
@@ -34,7 +34,7 @@ export class Experience {
     this.resources = new Resources();
     this.environment = new Environment(this.scene, this.renderer.instance);
 
-    this.model = new StarterModel();
+    this.model = initialModel;
     this.scene.add(this.model.root);
 
     this.debug = new Debug({
