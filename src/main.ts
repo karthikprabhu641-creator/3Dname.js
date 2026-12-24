@@ -55,8 +55,17 @@ const modelMenu = document.querySelector<HTMLElement>('#model-menu');
 const modelList = document.querySelector<HTMLDivElement>('#model-list');
 const modelCount = document.querySelector<HTMLElement>('#model-count');
 const openMenuButton = document.querySelector<HTMLButtonElement>('#btn-open-model-menu');
+const graphicsToggleButton = document.querySelector<HTMLButtonElement>('#btn-toggle-tree-graphics');
 const graphicsPanel = document.querySelector<HTMLElement>('#tree-graphics-quality');
-if (!canvas || !modelMenu || !modelList || !modelCount || !openMenuButton || !graphicsPanel) {
+if (
+  !canvas ||
+  !modelMenu ||
+  !modelList ||
+  !modelCount ||
+  !openMenuButton ||
+  !graphicsToggleButton ||
+  !graphicsPanel
+) {
   throw new Error('Could not find the model gallery elements');
 }
 const sceneCanvas = canvas;
@@ -64,6 +73,7 @@ const galleryMenu = modelMenu;
 const galleryList = modelList;
 const galleryCount = modelCount;
 const galleryButton = openMenuButton;
+const treeGraphicsToggle = graphicsToggleButton;
 const treeGraphicsPanel = graphicsPanel;
 const qualityButtons = Array.from(
   treeGraphicsPanel.querySelectorAll<HTMLButtonElement>('[data-graphics-quality]'),
@@ -81,12 +91,23 @@ const experience = new Experience(sceneCanvas, initialModel.create());
 let activeModelId = initialModel.id;
 const uiEvents = new AbortController();
 
+function setGraphicsPanelVisible(visible: boolean): void {
+  const isVisible = visible && galleryMenu.hidden && activeModelId === 'wind-tree';
+  treeGraphicsPanel.hidden = !isVisible;
+  treeGraphicsToggle.setAttribute('aria-expanded', String(isVisible));
+  treeGraphicsToggle.setAttribute(
+    'aria-label',
+    isVisible ? 'Close tree graphics settings' : 'Open tree graphics settings',
+  );
+}
+
 function setMenuVisible(visible: boolean): void {
   galleryMenu.hidden = !visible;
   galleryMenu.setAttribute('aria-hidden', String(!visible));
   galleryButton.hidden = visible;
   galleryButton.setAttribute('aria-expanded', String(visible));
-  treeGraphicsPanel.hidden = visible || activeModelId !== 'wind-tree';
+  treeGraphicsToggle.hidden = visible || activeModelId !== 'wind-tree';
+  setGraphicsPanelVisible(false);
 
   if (visible) {
     galleryList.querySelector<HTMLButtonElement>('.model-card')?.focus();
@@ -160,11 +181,7 @@ for (const option of MODEL_CATALOG) {
       if (activeTreeModel) {
         const preset = TREE_GRAPHICS_PRESETS[selectedTreeGraphicsQuality];
         activeTreeModel.setGraphicsQuality(selectedTreeGraphicsQuality);
-        experience.setGraphicsPerformance(
-          preset.renderScale,
-          preset.shadowMapSize,
-          preset.shadowsEnabled,
-        );
+        experience.setTreeGraphicsPerformance(preset.renderScale, preset.shadowMapSize);
       } else {
         experience.resetGraphicsPerformance();
       }
@@ -195,11 +212,7 @@ for (const button of qualityButtons) {
       }
       activeTreeModel?.setGraphicsQuality(quality);
       const preset = TREE_GRAPHICS_PRESETS[quality];
-      experience.setGraphicsPerformance(
-        preset.renderScale,
-        preset.shadowMapSize,
-        preset.shadowsEnabled,
-      );
+      experience.setTreeGraphicsPerformance(preset.renderScale, preset.shadowMapSize);
     },
     { signal: uiEvents.signal },
   );
@@ -213,10 +226,29 @@ galleryButton.addEventListener('click', () => setMenuVisible(true), {
   signal: uiEvents.signal,
 });
 
+treeGraphicsToggle.addEventListener(
+  'click',
+  () => {
+    const opening = treeGraphicsPanel.hidden;
+    setGraphicsPanelVisible(opening);
+    if (opening) {
+      qualityButtons.find(
+        (button) => button.dataset.graphicsQuality === selectedTreeGraphicsQuality,
+      )?.focus();
+    }
+  },
+  { signal: uiEvents.signal },
+);
+
 window.addEventListener(
   'keydown',
   (event) => {
     if (event.key === 'Escape') {
+      if (!treeGraphicsPanel.hidden) {
+        setGraphicsPanelVisible(false);
+        treeGraphicsToggle.focus();
+        return;
+      }
       const openingMenu = galleryMenu.hidden;
       setMenuVisible(openingMenu);
     }

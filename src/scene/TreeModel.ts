@@ -395,8 +395,9 @@ export class TreeModel implements SceneModel {
             const material = source.clone();
             if (material instanceof THREE.MeshStandardMaterial) {
               material.side = THREE.DoubleSide;
-              material.alphaTest = 0.12;
-              material.depthWrite = false;
+              material.alphaTest = 0;
+              material.transparent = false;
+              material.depthWrite = true;
               addWindToMaterial(material, this.windUniforms, 0.075, size.y * scale);
             }
             this.materials.add(material);

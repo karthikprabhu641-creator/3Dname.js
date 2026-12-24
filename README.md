@@ -13,7 +13,7 @@ npm run preview # Preview production build
 
 Choose a model from the opening gallery. In a model, drag to orbit and scroll to zoom; use **All models** or press **Escape** to return to the gallery.
 
-When viewing the Wind Tree, use the **Tree Graphics** controls in the upper-right to switch between Low, Mid, High, and Ultra. The setting adjusts grass density, texture filtering, render resolution, and shadow quality.
+When viewing the Wind Tree, open the sliders icon in the upper-right to choose Low, Mid, High, or Ultra graphics. The setting adjusts grass density, texture filtering, render resolution, and shadow quality.
 
 ## Adding a model
 

@@ -37,10 +37,8 @@ body,
 }
 
 .model-menu[hidden],
-.viewer-menu-button[hidden] {
-  display: none;
-}
-
+.viewer-menu-button[hidden],
+.graphics-quality-toggle[hidden],
 .graphics-quality[hidden] {
   display: none;
 }
@@ -362,25 +360,20 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 10px 14px 10px 11px;
-  border: 1px solid rgba(217, 226, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(6, 9, 20, 0.68);
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: rgba(239, 243, 255, 0.88);
   font: inherit;
   font-size: 0.77rem;
   font-weight: 550;
   cursor: pointer;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
+  transition: color 180ms ease;
 }
 
 .viewer-menu-button:hover {
-  border-color: rgba(217, 226, 255, 0.35);
-  background: rgba(18, 24, 43, 0.86);
+  color: #fff;
 }
 
 .viewer-menu-button__icon {
@@ -389,10 +382,51 @@ body,
   line-height: 1;
 }
 
-.graphics-quality {
+.graphics-quality-toggle {
   position: fixed;
   z-index: 4;
   top: 22px;
+  right: 22px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(239, 243, 255, 0.84);
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.graphics-quality-toggle:hover {
+  background: transparent;
+  color: #fff;
+  transform: rotate(12deg);
+}
+
+.graphics-quality-toggle svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.graphics-quality-toggle:focus-visible {
+  outline: 2px solid #a9c5ff;
+  outline-offset: 3px;
+}
+
+.graphics-quality {
+  position: fixed;
+  z-index: 4;
+  top: 76px;
   right: 22px;
   display: grid;
   gap: 8px;
@@ -489,6 +523,11 @@ body,
   }
 
   .graphics-quality {
+    top: 68px;
+    right: 14px;
+  }
+
+  .graphics-quality-toggle {
     top: 14px;
     right: 14px;
   }

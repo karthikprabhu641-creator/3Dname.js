@@ -86,17 +86,14 @@ export class Experience {
     this.time.paused = !this.time.paused;
   }
 
-  setGraphicsPerformance(
-    renderScale: number,
-    shadowMapSize: number,
-    shadowsEnabled: boolean,
-  ): void {
+  setTreeGraphicsPerformance(renderScale: number, shadowMapSize: number): void {
     this.renderer.setRenderScale(renderScale);
-    this.environment.setShadowQuality(shadowsEnabled, shadowMapSize);
+    this.environment.setShadowQuality(false, shadowMapSize);
   }
 
   resetGraphicsPerformance(): void {
-    this.setGraphicsPerformance(1, RENDERER_CONFIG.shadowMapSize, true);
+    this.renderer.setRenderScale(1);
+    this.environment.setShadowQuality(true, RENDERER_CONFIG.shadowMapSize);
   }
 
   private resize(): void {
