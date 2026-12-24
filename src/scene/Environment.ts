@@ -99,4 +99,13 @@ export class Environment {
 
     this.scene.remove(this.keyLight, this.fillLight, this.rimLight, this.floor, this.grid);
   }
+
+  setEnvironment(
+    texture: THREE.Texture | null,
+    intensity: number = LIGHTING_CONFIG.environmentIntensity,
+  ): void {
+    const environment = texture ?? this.envRenderTarget.texture;
+    if (this.scene.environment !== environment) this.scene.environment = environment;
+    this.scene.environmentIntensity = intensity;
+  }
 }

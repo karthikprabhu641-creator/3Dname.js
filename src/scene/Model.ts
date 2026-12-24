@@ -2,6 +2,9 @@ import * as THREE from 'three';
 
 export interface SceneModel {
   readonly root: THREE.Group;
+  readonly background?: THREE.Texture | THREE.Color | null;
+  readonly environment?: THREE.Texture | null;
+  readonly environmentIntensity?: number;
   update(delta: number, elapsed: number): void;
   setWireframe(enabled: boolean): void;
   dispose(): void;

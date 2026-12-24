@@ -31,8 +31,8 @@ const MODEL_CATALOG: readonly ModelOption[] = [
     category: 'Nature simulation',
     description: 'Watch a living tree sway in a shifting breeze.',
     preview: 'tree',
-    cameraPosition: [6, 5.5, 8],
-    cameraTarget: [0, 2.5, 0],
+    cameraPosition: [7, 4.2, 9],
+    cameraTarget: [0, 2.7, 0],
     create: () => new TreeModel(),
   },
 ];

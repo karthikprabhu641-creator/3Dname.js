@@ -1,6 +1,6 @@
 # Orbital 3D Gallery
 
-A selectable 3D model gallery built on Three.js. It currently includes a full-screen animated solar system and a procedural wind-driven tree with spring-damped branch physics, moving foliage, grass, and airborne particles.
+A selectable 3D model gallery built on Three.js. It currently includes a full-screen animated solar system and a wind-driven outdoor tree scene with detailed foliage, physically based ground and stone materials, a photographic sky, and animated grass.
 
 ## Commands
 
@@ -22,3 +22,5 @@ Implement the `SceneModel` interface, import it in `src/main.ts`, and add a `Mod
 Planet, cloud, and Saturn ring maps are from Solar System Scope's texture pack, based on NASA elevation and imagery data and provided under CC BY 4.0: https://www.solarsystemscope.com/textures/
 
 Earth's normal map is from the Three.js example planet textures: https://github.com/mrdoob/three.js/tree/dev/examples/textures/planets
+
+The Wind Tree model, realistic grass clumps, sunflower-field sky HDRI, grass ground, and stone PBR maps are CC0 assets from Poly Haven: https://polyhaven.com/license

@@ -11,6 +11,7 @@ import { StarterModel, type SceneModel } from '../scene/Model';
 
 export class Experience {
   readonly scene = new THREE.Scene();
+  private readonly defaultBackground = new THREE.Color(SCENE_CONFIG.background);
   readonly sizes: Sizes;
   readonly time: Time;
   readonly camera: Camera;
@@ -24,7 +25,7 @@ export class Experience {
   private readonly cleanupTick: () => void;
 
   constructor(canvas: HTMLCanvasElement, initialModel: SceneModel = new StarterModel()) {
-    this.scene.background = new THREE.Color(SCENE_CONFIG.background);
+    this.scene.background = this.defaultBackground;
     this.scene.fog = null;
 
     this.sizes = new Sizes();
@@ -36,6 +37,7 @@ export class Experience {
 
     this.model = initialModel;
     this.scene.add(this.model.root);
+    this.syncModelAppearance();
 
     this.debug = new Debug({
       scene: this.scene,
@@ -56,10 +58,13 @@ export class Experience {
    */
   setModel(nextModel: SceneModel): void {
     this.scene.remove(this.model.root);
+    this.scene.background = this.defaultBackground;
+    this.environment.setEnvironment(null);
     this.model.dispose();
 
     this.model = nextModel;
     this.scene.add(this.model.root);
+    this.syncModelAppearance();
   }
 
   resetCamera(): void {
@@ -87,6 +92,7 @@ export class Experience {
   }
 
   private update(delta: number, elapsed: number): void {
+    this.syncModelAppearance();
     this.model.update(delta, elapsed);
     this.camera.update();
     this.renderer.render(this.scene, this.camera.instance);
@@ -99,11 +105,22 @@ export class Experience {
     this.sizes.dispose();
 
     this.scene.remove(this.model.root);
+    this.scene.background = this.defaultBackground;
+    this.environment.setEnvironment(null);
     this.model.dispose();
 
     this.environment.dispose();
     this.debug.dispose();
     this.camera.dispose();
     this.renderer.dispose();
+  }
+
+  private syncModelAppearance(): void {
+    const background = this.model.background ?? this.defaultBackground;
+    if (this.scene.background !== background) this.scene.background = background;
+    this.environment.setEnvironment(
+      this.model.environment ?? null,
+      this.model.environmentIntensity,
+    );
   }
 }
