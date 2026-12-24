@@ -66,6 +66,13 @@ export class Experience {
     this.camera.reset();
   }
 
+  setCameraView(
+    position: readonly [number, number, number],
+    target: readonly [number, number, number],
+  ): void {
+    this.camera.setView(position, target);
+  }
+
   toggleInspector(): void {
     this.debug.toggle();
   }

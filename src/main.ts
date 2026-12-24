@@ -1,12 +1,16 @@
 import './style.css';
 import { Experience } from './core/Experience';
 import { StarterModel, type SceneModel } from './scene/Model';
+import { TreeModel } from './scene/TreeModel';
 
 interface ModelOption {
   id: string;
   name: string;
   category: string;
   description: string;
+  preview: 'solar-system' | 'tree';
+  cameraPosition: readonly [number, number, number];
+  cameraTarget: readonly [number, number, number];
   create: () => SceneModel;
 }
 
@@ -16,7 +20,20 @@ const MODEL_CATALOG: readonly ModelOption[] = [
     name: 'Solar System',
     category: 'Planetary system',
     description: 'Explore the Sun and eight orbiting planets.',
+    preview: 'solar-system',
+    cameraPosition: [8, 12, 17],
+    cameraTarget: [0, 0, 0],
     create: () => new StarterModel(),
+  },
+  {
+    id: 'wind-tree',
+    name: 'Wind Tree',
+    category: 'Nature simulation',
+    description: 'Watch a living tree sway in a shifting breeze.',
+    preview: 'tree',
+    cameraPosition: [6, 5.5, 8],
+    cameraTarget: [0, 2.5, 0],
+    create: () => new TreeModel(),
   },
 ];
 
@@ -64,15 +81,32 @@ for (const option of MODEL_CATALOG) {
 
   const preview = document.createElement('span');
   preview.className = 'model-card__preview';
+  preview.dataset.preview = option.preview;
   preview.setAttribute('aria-hidden', 'true');
-  for (const className of [
-    'model-card__orbit model-card__orbit--one',
-    'model-card__orbit model-card__orbit--two',
-    'model-card__sun',
-  ]) {
-    const previewPart = document.createElement('span');
-    previewPart.className = className;
-    preview.append(previewPart);
+  if (option.preview === 'tree') {
+    const tree = document.createElement('span');
+    tree.className = 'model-card__tree';
+    for (const className of [
+      'model-card__canopy model-card__canopy--left',
+      'model-card__canopy model-card__canopy--center',
+      'model-card__canopy model-card__canopy--right',
+      'model-card__tree-trunk',
+    ]) {
+      const part = document.createElement('span');
+      part.className = className;
+      tree.append(part);
+    }
+    preview.append(tree);
+  } else {
+    for (const className of [
+      'model-card__orbit model-card__orbit--one',
+      'model-card__orbit model-card__orbit--two',
+      'model-card__sun',
+    ]) {
+      const previewPart = document.createElement('span');
+      previewPart.className = className;
+      preview.append(previewPart);
+    }
   }
 
   const details = document.createElement('span');
@@ -99,7 +133,7 @@ for (const option of MODEL_CATALOG) {
         experience.setModel(option.create());
         activeModelId = option.id;
       }
-      experience.resetCamera();
+      experience.setCameraView(option.cameraPosition, option.cameraTarget);
       setMenuVisible(false);
     },
     { signal: uiEvents.signal },

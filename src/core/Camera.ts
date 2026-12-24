@@ -34,6 +34,16 @@ export class Camera {
     this.controls.update();
   }
 
+  setView(
+    position: readonly [number, number, number],
+    target: readonly [number, number, number],
+  ): void {
+    this.controls.reset();
+    this.instance.position.set(...position);
+    this.controls.target.set(...target);
+    this.controls.update();
+  }
+
   resize(): void {
     this.instance.aspect = this.sizes.width / this.sizes.height;
     this.instance.updateProjectionMatrix();

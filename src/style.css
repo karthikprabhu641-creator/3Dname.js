@@ -235,6 +235,68 @@ body,
   box-shadow: 0 0 22px rgba(255, 153, 72, 0.82), 0 0 62px rgba(255, 113, 49, 0.32);
 }
 
+.model-card__preview[data-preview='tree'] {
+  background:
+    radial-gradient(ellipse at 50% 86%, rgba(108, 143, 73, 0.24), transparent 43%),
+    radial-gradient(circle at 22% 26%, rgba(192, 216, 164, 0.3) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 36%, rgba(192, 216, 164, 0.24) 0 1px, transparent 2px),
+    linear-gradient(180deg, #101a20, #19271f 76%, #273126);
+}
+
+.model-card__tree {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  width: 180px;
+  height: 118px;
+  transform: translateX(-50%);
+}
+
+.model-card__canopy {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  width: 92px;
+  height: 76px;
+  border: 1px solid rgba(193, 221, 151, 0.22);
+  border-radius: 48% 52% 47% 53%;
+  background:
+    radial-gradient(ellipse at 36% 31%, rgba(181, 211, 121, 0.92), transparent 38%),
+    radial-gradient(ellipse at 68% 63%, #456d3e 0 15%, transparent 66%),
+    radial-gradient(ellipse at 38% 69%, #608d49 0 20%, transparent 68%),
+    #385b37;
+  box-shadow: 0 0 26px rgba(107, 148, 77, 0.24);
+}
+
+.model-card__canopy--left {
+  top: 20px;
+  left: 14px;
+  transform: scale(0.82);
+}
+
+.model-card__canopy--center {
+  top: 0;
+  left: 45px;
+}
+
+.model-card__canopy--right {
+  top: 23px;
+  right: 7px;
+  transform: scale(0.86);
+}
+
+.model-card__tree-trunk {
+  position: absolute;
+  bottom: 0;
+  left: 81px;
+  display: block;
+  width: 18px;
+  height: 62px;
+  border-radius: 45% 45% 15% 15%;
+  background: linear-gradient(90deg, #35261b, #80603d 42%, #4d3422 78%, #2a2119);
+  box-shadow: 0 0 19px rgba(207, 183, 118, 0.08);
+}
+
 .model-card__details {
   display: grid;
   padding: 16px 19px 17px;

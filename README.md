@@ -1,6 +1,6 @@
 # Orbital 3D Gallery
 
-A selectable 3D model gallery built on Three.js. The first entry is a full-screen animated solar system with locally bundled planetary surface maps, layered clouds and atmospheres, Saturn's rings, orbital paths, solar granulation, and a deep-space starfield.
+A selectable 3D model gallery built on Three.js. It currently includes a full-screen animated solar system and a procedural wind-driven tree with spring-damped branch physics, moving foliage, grass, and airborne particles.
 
 ## Commands
 
