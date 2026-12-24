@@ -13,6 +13,8 @@ npm run preview # Preview production build
 
 Choose a model from the opening gallery. In a model, drag to orbit and scroll to zoom; use **All models** or press **Escape** to return to the gallery.
 
+When viewing the Wind Tree, use the **Tree Graphics** controls in the upper-right to switch between Low, Mid, High, and Ultra. The setting adjusts grass density, texture filtering, render resolution, and shadow quality.
+
 ## Adding a model
 
 Implement the `SceneModel` interface, import it in `src/main.ts`, and add a `ModelOption` to `MODEL_CATALOG` with its name, category, description, and factory. The gallery cards are generated from that catalog.

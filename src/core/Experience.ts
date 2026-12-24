@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SCENE_CONFIG } from '../config';
+import { RENDERER_CONFIG, SCENE_CONFIG } from '../config';
 import { Camera } from './Camera';
 import { Renderer } from './Renderer';
 import { Resources } from './Resources';
@@ -84,6 +84,19 @@ export class Experience {
 
   togglePause(): void {
     this.time.paused = !this.time.paused;
+  }
+
+  setGraphicsPerformance(
+    renderScale: number,
+    shadowMapSize: number,
+    shadowsEnabled: boolean,
+  ): void {
+    this.renderer.setRenderScale(renderScale);
+    this.environment.setShadowQuality(shadowsEnabled, shadowMapSize);
+  }
+
+  resetGraphicsPerformance(): void {
+    this.setGraphicsPerformance(1, RENDERER_CONFIG.shadowMapSize, true);
   }
 
   private resize(): void {

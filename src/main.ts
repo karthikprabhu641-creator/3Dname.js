@@ -1,7 +1,11 @@
 import './style.css';
 import { Experience } from './core/Experience';
 import { StarterModel, type SceneModel } from './scene/Model';
-import { TreeModel } from './scene/TreeModel';
+import {
+  TREE_GRAPHICS_PRESETS,
+  TreeModel,
+  type TreeGraphicsQuality,
+} from './scene/TreeModel';
 
 interface ModelOption {
   id: string;
@@ -13,6 +17,15 @@ interface ModelOption {
   cameraTarget: readonly [number, number, number];
   create: () => SceneModel;
 }
+
+const GRAPHICS_QUALITIES: readonly TreeGraphicsQuality[] = ['low', 'mid', 'high', 'ultra'];
+
+function isTreeGraphicsQuality(value: string | undefined): value is TreeGraphicsQuality {
+  return value !== undefined && GRAPHICS_QUALITIES.some((quality) => quality === value);
+}
+
+let selectedTreeGraphicsQuality: TreeGraphicsQuality = 'high';
+let activeTreeModel: TreeModel | null = null;
 
 const MODEL_CATALOG: readonly ModelOption[] = [
   {
@@ -33,7 +46,7 @@ const MODEL_CATALOG: readonly ModelOption[] = [
     preview: 'tree',
     cameraPosition: [7, 4.2, 9],
     cameraTarget: [0, 2.7, 0],
-    create: () => new TreeModel(),
+    create: () => new TreeModel(selectedTreeGraphicsQuality),
   },
 ];
 
@@ -42,7 +55,8 @@ const modelMenu = document.querySelector<HTMLElement>('#model-menu');
 const modelList = document.querySelector<HTMLDivElement>('#model-list');
 const modelCount = document.querySelector<HTMLElement>('#model-count');
 const openMenuButton = document.querySelector<HTMLButtonElement>('#btn-open-model-menu');
-if (!canvas || !modelMenu || !modelList || !modelCount || !openMenuButton) {
+const graphicsPanel = document.querySelector<HTMLElement>('#tree-graphics-quality');
+if (!canvas || !modelMenu || !modelList || !modelCount || !openMenuButton || !graphicsPanel) {
   throw new Error('Could not find the model gallery elements');
 }
 const sceneCanvas = canvas;
@@ -50,6 +64,13 @@ const galleryMenu = modelMenu;
 const galleryList = modelList;
 const galleryCount = modelCount;
 const galleryButton = openMenuButton;
+const treeGraphicsPanel = graphicsPanel;
+const qualityButtons = Array.from(
+  treeGraphicsPanel.querySelectorAll<HTMLButtonElement>('[data-graphics-quality]'),
+);
+if (qualityButtons.length !== GRAPHICS_QUALITIES.length) {
+  throw new Error('Could not find all tree graphics quality buttons');
+}
 
 const initialModel = MODEL_CATALOG[0];
 if (!initialModel) {
@@ -65,6 +86,7 @@ function setMenuVisible(visible: boolean): void {
   galleryMenu.setAttribute('aria-hidden', String(!visible));
   galleryButton.hidden = visible;
   galleryButton.setAttribute('aria-expanded', String(visible));
+  treeGraphicsPanel.hidden = visible || activeModelId !== 'wind-tree';
 
   if (visible) {
     galleryList.querySelector<HTMLButtonElement>('.model-card')?.focus();
@@ -130,8 +152,21 @@ for (const option of MODEL_CATALOG) {
     'click',
     () => {
       if (activeModelId !== option.id) {
-        experience.setModel(option.create());
+        const nextModel = option.create();
+        experience.setModel(nextModel);
         activeModelId = option.id;
+        activeTreeModel = nextModel instanceof TreeModel ? nextModel : null;
+      }
+      if (activeTreeModel) {
+        const preset = TREE_GRAPHICS_PRESETS[selectedTreeGraphicsQuality];
+        activeTreeModel.setGraphicsQuality(selectedTreeGraphicsQuality);
+        experience.setGraphicsPerformance(
+          preset.renderScale,
+          preset.shadowMapSize,
+          preset.shadowsEnabled,
+        );
+      } else {
+        experience.resetGraphicsPerformance();
       }
       experience.setCameraView(option.cameraPosition, option.cameraTarget);
       setMenuVisible(false);
@@ -139,6 +174,35 @@ for (const option of MODEL_CATALOG) {
     { signal: uiEvents.signal },
   );
   modelList.append(card);
+}
+
+for (const button of qualityButtons) {
+  const quality = button.dataset.graphicsQuality;
+  if (!isTreeGraphicsQuality(quality)) {
+    throw new Error('A tree graphics quality button has an invalid value');
+  }
+
+  button.setAttribute('aria-pressed', String(quality === selectedTreeGraphicsQuality));
+  button.addEventListener(
+    'click',
+    () => {
+      selectedTreeGraphicsQuality = quality;
+      for (const qualityButton of qualityButtons) {
+        qualityButton.setAttribute(
+          'aria-pressed',
+          String(qualityButton.dataset.graphicsQuality === selectedTreeGraphicsQuality),
+        );
+      }
+      activeTreeModel?.setGraphicsQuality(quality);
+      const preset = TREE_GRAPHICS_PRESETS[quality];
+      experience.setGraphicsPerformance(
+        preset.renderScale,
+        preset.shadowMapSize,
+        preset.shadowsEnabled,
+      );
+    },
+    { signal: uiEvents.signal },
+  );
 }
 
 galleryCount.textContent = `${String(MODEL_CATALOG.length).padStart(2, '0')} ${

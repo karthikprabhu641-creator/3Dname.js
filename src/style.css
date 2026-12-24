@@ -41,6 +41,10 @@ body,
   display: none;
 }
 
+.graphics-quality[hidden] {
+  display: none;
+}
+
 .model-menu {
   position: fixed;
   z-index: 5;
@@ -385,6 +389,66 @@ body,
   line-height: 1;
 }
 
+.graphics-quality {
+  position: fixed;
+  z-index: 4;
+  top: 22px;
+  right: 22px;
+  display: grid;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid rgba(217, 226, 255, 0.16);
+  border-radius: 15px;
+  background: rgba(6, 9, 20, 0.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.graphics-quality__label {
+  padding-left: 3px;
+  color: rgba(224, 232, 252, 0.58);
+  font-size: 0.6rem;
+  font-weight: 650;
+  letter-spacing: 0.15em;
+}
+
+.graphics-quality__options {
+  display: flex;
+  gap: 3px;
+}
+
+.graphics-quality__options button {
+  min-width: 46px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(232, 238, 255, 0.72);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.graphics-quality__options button:hover {
+  border-color: rgba(217, 226, 255, 0.18);
+  color: #fff;
+}
+
+.graphics-quality__options button[aria-pressed='true'] {
+  border-color: rgba(170, 197, 255, 0.38);
+  background: rgba(128, 160, 236, 0.2);
+  color: #f4f7ff;
+}
+
+.graphics-quality__options button:focus-visible {
+  outline: 2px solid #a9c5ff;
+  outline-offset: 2px;
+}
+
 @keyframes gallery-enter {
   from {
     opacity: 0;
@@ -422,6 +486,11 @@ body,
   .viewer-menu-button {
     top: 14px;
     left: 14px;
+  }
+
+  .graphics-quality {
+    top: 14px;
+    right: 14px;
   }
 }
 

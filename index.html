@@ -52,6 +52,20 @@
         <span class="viewer-menu-button__icon" aria-hidden="true">←</span>
         <span>All models</span>
       </button>
+      <aside
+        class="graphics-quality"
+        id="tree-graphics-quality"
+        aria-label="Tree graphics quality"
+        hidden
+      >
+        <p class="graphics-quality__label">TREE GRAPHICS</p>
+        <div class="graphics-quality__options" role="group" aria-label="Select graphics quality">
+          <button type="button" data-graphics-quality="low" aria-pressed="false">Low</button>
+          <button type="button" data-graphics-quality="mid" aria-pressed="false">Mid</button>
+          <button type="button" data-graphics-quality="high" aria-pressed="true">High</button>
+          <button type="button" data-graphics-quality="ultra" aria-pressed="false">Ultra</button>
+        </div>
+      </aside>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

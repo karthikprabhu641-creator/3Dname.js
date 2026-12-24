@@ -4,6 +4,7 @@ import type { Sizes } from './Sizes';
 
 export class Renderer {
   readonly instance: THREE.WebGLRenderer;
+  private renderScale = 1;
 
   constructor(canvas: HTMLCanvasElement, private readonly sizes: Sizes) {
     this.instance = new THREE.WebGLRenderer({
@@ -23,7 +24,12 @@ export class Renderer {
 
   resize(): void {
     this.instance.setSize(this.sizes.width, this.sizes.height, false);
-    this.instance.setPixelRatio(this.sizes.pixelRatio);
+    this.instance.setPixelRatio(Math.min(this.sizes.pixelRatio * this.renderScale, 2.5));
+  }
+
+  setRenderScale(scale: number): void {
+    this.renderScale = THREE.MathUtils.clamp(scale, 0.5, 1.25);
+    this.resize();
   }
 
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {

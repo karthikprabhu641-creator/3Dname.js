@@ -13,6 +13,48 @@ interface RockPlacement {
   color: THREE.Color;
 }
 
+export type TreeGraphicsQuality = 'low' | 'mid' | 'high' | 'ultra';
+
+interface TreeGraphicsPreset {
+  grassInstances: number;
+  shadowMapSize: number;
+  anisotropy: number;
+  renderScale: number;
+  shadowsEnabled: boolean;
+}
+
+export const TREE_GRAPHICS_PRESETS: Record<TreeGraphicsQuality, TreeGraphicsPreset> = {
+  low: {
+    grassInstances: 450,
+    shadowMapSize: 512,
+    anisotropy: 2,
+    renderScale: 0.7,
+    shadowsEnabled: false,
+  },
+  mid: {
+    grassInstances: 1100,
+    shadowMapSize: 1024,
+    anisotropy: 4,
+    renderScale: 0.85,
+    shadowsEnabled: true,
+  },
+  high: {
+    grassInstances: 2100,
+    shadowMapSize: 2048,
+    anisotropy: 8,
+    renderScale: 1,
+    shadowsEnabled: true,
+  },
+  ultra: {
+    grassInstances: 3000,
+    shadowMapSize: 4096,
+    anisotropy: 16,
+    renderScale: 1.15,
+    shadowsEnabled: true,
+  },
+};
+
+const MAX_GRASS_INSTANCES = TREE_GRAPHICS_PRESETS.ultra.grassInstances;
 const GROUND_Y = -0.07;
 const TREE_URL = '/models/wind-tree/island_tree_02_2k.gltf';
 const GRASS_URL = '/models/wind-tree/grass/grass_medium_01_1k.gltf';
@@ -140,14 +182,18 @@ export class TreeModel implements SceneModel {
   private readonly geometries = new Set<THREE.BufferGeometry>();
   private readonly materials = new Set<THREE.Material>();
   private readonly textures = new Set<THREE.Texture>();
+  private readonly grassMeshes: THREE.InstancedMesh[] = [];
   private readonly treeRoot = new THREE.Group();
   private readonly windUniforms: WindUniforms = {
     time: { value: 0 },
     strength: { value: 0 },
   };
+  private sunlight: THREE.DirectionalLight | null = null;
+  private graphicsQuality: TreeGraphicsQuality;
   private disposed = false;
 
-  constructor() {
+  constructor(graphicsQuality: TreeGraphicsQuality = 'high') {
+    this.graphicsQuality = graphicsQuality;
     this.root.name = 'WindTree';
     this.treeRoot.name = 'WindTreeAsset';
     this.root.add(this.treeRoot);
@@ -157,6 +203,7 @@ export class TreeModel implements SceneModel {
     this.addRocks();
     this.loadSky();
     this.loadTree();
+    this.setGraphicsQuality(graphicsQuality);
   }
 
   update(_delta: number, elapsed: number): void {
@@ -170,6 +217,18 @@ export class TreeModel implements SceneModel {
   setWireframe(enabled: boolean): void {
     for (const material of this.materials) {
       if (material instanceof THREE.MeshStandardMaterial) material.wireframe = enabled;
+    }
+  }
+
+  setGraphicsQuality(quality: TreeGraphicsQuality): void {
+    this.graphicsQuality = quality;
+    const preset = TREE_GRAPHICS_PRESETS[quality];
+
+    for (const texture of this.textures) texture.anisotropy = preset.anisotropy;
+    for (const grass of this.grassMeshes) grass.count = preset.grassInstances;
+
+    if (this.sunlight) {
+      this.updateShadowQuality(this.sunlight, preset.shadowMapSize, preset.shadowsEnabled);
     }
   }
 
@@ -236,6 +295,7 @@ export class TreeModel implements SceneModel {
     sunlight.shadow.camera.bottom = -24;
     sunlight.shadow.bias = -0.00025;
     sunlight.shadow.normalBias = 0.025;
+    this.sunlight = sunlight;
     this.root.add(sunlight);
 
     this.root.add(new THREE.DirectionalLight('#c9dded', 0.45));
@@ -293,7 +353,7 @@ export class TreeModel implements SceneModel {
         }
 
         const scale = 0.42 / size.y;
-        const count = 3000;
+        const count = MAX_GRASS_INSTANCES;
         const random = seededRandom(43117);
         const dummy = new THREE.Object3D();
         const color = new THREE.Color();
@@ -342,7 +402,7 @@ export class TreeModel implements SceneModel {
             this.materials.add(material);
             for (const value of Object.values(material)) {
               if (value instanceof THREE.Texture) {
-                value.anisotropy = 16;
+                value.anisotropy = TREE_GRAPHICS_PRESETS[this.graphicsQuality].anisotropy;
                 this.textures.add(value);
               }
             }
@@ -351,6 +411,7 @@ export class TreeModel implements SceneModel {
 
           const grassMaterial = materials.length === 1 ? materials[0]! : materials;
           const grass = new THREE.InstancedMesh(geometry, grassMaterial, count);
+          grass.count = TREE_GRAPHICS_PRESETS[this.graphicsQuality].grassInstances;
           matrices.forEach((matrix, index) => {
             grass.setMatrixAt(index, matrix);
             grass.setColorAt(index, colors[index]!);
@@ -361,6 +422,7 @@ export class TreeModel implements SceneModel {
           grass.receiveShadow = true;
           grass.computeBoundingSphere();
           this.root.add(grass);
+          this.grassMeshes.push(grass);
         });
 
         grassScene.traverse((child) => {
@@ -370,6 +432,20 @@ export class TreeModel implements SceneModel {
       undefined,
       (error) => console.error(`Could not load realistic grass: ${GRASS_URL}`, error),
     );
+  }
+
+  private updateShadowQuality(
+    light: THREE.DirectionalLight,
+    mapSize: number,
+    enabled: boolean,
+  ): void {
+    if (light.shadow.mapSize.x !== mapSize || light.shadow.mapSize.y !== mapSize) {
+      light.shadow.map?.dispose();
+      light.shadow.map = null;
+      light.shadow.mapSize.set(mapSize, mapSize);
+    }
+    light.castShadow = enabled;
+    light.shadow.needsUpdate = true;
   }
 
   private addRocks(): void {
@@ -487,7 +563,7 @@ export class TreeModel implements SceneModel {
             this.materials.add(material);
             for (const value of Object.values(material)) {
               if (value instanceof THREE.Texture) {
-                value.anisotropy = 16;
+                value.anisotropy = TREE_GRAPHICS_PRESETS[this.graphicsQuality].anisotropy;
                 this.textures.add(value);
               }
             }

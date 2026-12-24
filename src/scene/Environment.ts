@@ -108,4 +108,14 @@ export class Environment {
     if (this.scene.environment !== environment) this.scene.environment = environment;
     this.scene.environmentIntensity = intensity;
   }
+
+  setShadowQuality(enabled: boolean, mapSize: number): void {
+    if (this.keyLight.shadow.mapSize.x !== mapSize || this.keyLight.shadow.mapSize.y !== mapSize) {
+      this.keyLight.shadow.map?.dispose();
+      this.keyLight.shadow.map = null;
+      this.keyLight.shadow.mapSize.set(mapSize, mapSize);
+    }
+    this.keyLight.castShadow = enabled;
+    this.keyLight.shadow.needsUpdate = true;
+  }
 }
